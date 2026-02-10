@@ -1,11 +1,24 @@
 const Database = require('better-sqlite3');
 const path = require('path');
+const fs = require('fs');
 
-const dbPath = path.join(__dirname, '../../glass_pro.db');
-const db = new Database(dbPath);
+// 明确数据库位置：项目根目录下的 glass_pro.db
+// 在开发环境下，__dirname 是 src/main
+const dbPath = path.resolve(__dirname, '../../glass_pro.db');
+
+console.log('Database Path Attempt:', dbPath);
+
+let db;
+try {
+  db = new Database(dbPath, { verbose: console.log });
+  console.log('Database connection established.');
+} catch (err) {
+  console.error('Failed to connect to database:', err);
+}
 
 function initDb() {
-  // 1. 创建表结构 (IF NOT EXISTS 保证不会破坏已有数据)
+  if (!db) return;
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS categories (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -22,7 +35,7 @@ function initDb() {
       guide_price REAL DEFAULT 0,
       loss_rate REAL DEFAULT 1.0,
       unit TEXT DEFAULT '㎡',
-      UNIQUE(category_id, name), -- 核心优化：防止同分类下同名物料重复
+      UNIQUE(category_id, name),
       FOREIGN KEY (category_id) REFERENCES categories(id)
     );
 
@@ -42,17 +55,15 @@ function initDb() {
     );
   `);
 
-  // 2. 检查物料表是否已经有数据
   const materialCount = db.prepare('SELECT count(*) as count FROM materials').get().count;
   
   if (materialCount > 0) {
     console.log('Database: Existing data found. Skipping seed.');
-    return; // 如果已经有数据，直接返回，绝不执行 INSERT 覆盖
+    return;
   }
 
-  console.log('Database: Empty database detected. Seeding initial data from Excel reference...');
+  console.log('Database: Seeding initial data...');
 
-  // 3. 初始分类数据 (使用 transaction 保证原子性)
   const seedTransaction = db.transaction(() => {
     const categories = [
       ['玻璃基材', 'GLASS_BASE'],
@@ -79,7 +90,6 @@ function initDb() {
       VALUES (?, ?, ?, ?, ?, ?)
     `);
 
-    // 录入种子数据 (仅运行一次)
     insertMaterial.run(glassBaseId, '5G 白玻', 55, 132, 1.03, '㎡');
     insertMaterial.run(glassBaseId, '6G 白玻', 65, 156, 1.03, '㎡');
     insertMaterial.run(glassBaseId, '8G 白玻', 132.5, 318, 1.03, '㎡');
@@ -93,6 +103,8 @@ function initDb() {
     insertMaterial.run(coatingId, '双银 Low-E', 90, 216, 1.0, '㎡');
     insertMaterial.run(spacerId, '9A 铝条', 40, 96, 1.13, 'm');
     insertMaterial.run(spacerId, '12A 铝条', 45, 108, 1.13, 'm');
+    insertMaterial.run(spacerId, '14A 铝条', 55, 132, 1.13, 'm');
+    insertMaterial.run(spacerId, '16A 铝条', 55, 132, 1.13, 'm');
     insertMaterial.run(spacerId, '12A 暖边条', 80, 192, 1.13, 'm');
     insertMaterial.run(spacerId, '16A 超级暖边', 140, 336, 1.13, 'm');
     insertMaterial.run(filmId, '0.76 PVB', 75, 180, 1.0, '㎡');
