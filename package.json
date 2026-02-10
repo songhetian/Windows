@@ -1,15 +1,32 @@
 {
   "name": "moserglasspro",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "墨瑟玻璃精算大师桌面应用",
+  "main": "src/main/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "electron:dev": "NODE_ENV=development electron .",
+    "build": "vite build && electron-builder"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
-    "xlsx": "^0.18.5"
+    "better-sqlite3": "^11.0.0",
+    "clsx": "^2.1.1",
+    "framer-motion": "^11.2.10",
+    "lucide-react": "^0.395.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-query": "^3.39.3",
+    "tailwind-merge": "^2.3.0",
+    "xlsx": "^0.18.5",
+    "zod": "^3.23.8",
+    "zustand": "^4.5.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "autoprefixer": "^10.4.19",
+    "electron": "^31.0.0",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.4",
+    "vite": "^5.2.13"
   }
 }
