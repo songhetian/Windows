@@ -2,14 +2,19 @@ import { create } from 'zustand';
 import { Material, HistoryRecord } from '../db/schema';
 
 interface CalculationState {
-  currentName: string;      // 当前方案名
+  currentName: string;
   items: (Material & { quantity: number })[];
   history: HistoryRecord[];
+  materials: Material[]; // 现有的所有物料
   
   // Actions
   addItem: (material: Material) => void;
   removeItem: (id: number) => void;
   updateQuantity: (id: number, quantity: number) => void;
+  
+  // 物料管理 Actions
+  upsertMaterial: (material: Material) => void;
+  deleteMaterial: (id: number) => void;
   
   // 历史管理
   saveToHistory: (name: string) => void;
@@ -23,6 +28,25 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
   currentName: '未命名方案',
   items: [],
   history: [],
+  materials: [
+    { id: 1, categoryId: 1, name: '5mm 钢化', guidePrice: 132, agencyPrice: 55, lossRate: 1.03, unit: '㎡' },
+    { id: 2, categoryId: 1, name: '6mm 钢化', guidePrice: 156, agencyPrice: 65, lossRate: 1.03, unit: '㎡' },
+    { id: 3, categoryId: 3, name: '12A铝条', guidePrice: 108, agencyPrice: 45, lossRate: 1.13, unit: 'm' },
+    { id: 4, categoryId: 3, name: '12A暖边条', guidePrice: 192, agencyPrice: 80, lossRate: 1.13, unit: 'm' },
+    { id: 5, categoryId: 4, name: '氩气', guidePrice: 25, agencyPrice: 10.42, lossRate: 1.0, unit: '项' },
+  ],
+
+  upsertMaterial: (material) => set((state) => {
+    const exists = state.materials.find(m => m.id === material.id);
+    if (exists) {
+      return { materials: state.materials.map(m => m.id === material.id ? material : m) };
+    }
+    return { materials: [...state.materials, { ...material, id: Date.now() }] };
+  }),
+
+  deleteMaterial: (id) => set((state) => ({
+    materials: state.materials.filter(m => m.id !== id)
+  })),
 
   addItem: (material) => set((state) => {
     const existing = state.items.find(i => i.id === material.id);
