@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useCalculationStore } from './store/calculationStore';
-// ... 其他 import 保持不变
+import { MaterialSidebar } from './components/business/MaterialSidebar';
+import { DesignCanvas } from './components/business/DesignCanvas';
+import { SummaryPanel } from './components/business/SummaryPanel';
+import { MaterialManagement } from './components/business/MaterialManagement';
+import { RateSettings } from './components/business/RateSettings';
 
 function App() {
   const [activeTab, setActiveTab] = useState<'design' | 'management' | 'rates'>('design');
@@ -15,7 +19,7 @@ function App() {
       {/* 顶部导航 */}
       <header className="h-14 border-b border-white/10 flex items-center px-6 justify-between backdrop-blur-xl z-10">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center font-bold">M</div>
+          <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center font-bold text-white">M</div>
           <span className="font-semibold tracking-tight">MoserGlassPro <span className="text-blue-400 font-normal">精算大师</span></span>
         </div>
         <nav className="flex gap-6 text-sm">
