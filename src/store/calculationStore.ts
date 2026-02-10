@@ -13,12 +13,15 @@ interface CalculationState {
   managementFeeRate: number;
   profitRate: number;
   taxRate: number;
-  laborFee: number;     // 基础制作费
-  installFee: number;   // 基础安装费
+  laborFee: number;     
+  installFee: number;
+  isPreciseMode: boolean; 
+  draggingItem: Material | null;
   
   // Actions
   init: () => Promise<void>;
   setDimensions: (w: number, h: number) => void;
+  setDraggingItem: (item: Material | null) => void;
   addItem: (material: Material) => void;
   removeItem: (id: number) => void;
   updateQuantity: (id: number, quantity: number) => void;
@@ -27,7 +30,7 @@ interface CalculationState {
   deleteMaterial: (id: number) => Promise<void>;
   saveToHistory: (name: string) => Promise<void>;
   loadFromHistory: (record: HistoryRecord) => void;
-  deleteHistory: (id: number) => void;
+  deleteHistory: (id: number) => Promise<void>;
   calculateTotal: () => any;
 }
 
@@ -49,6 +52,8 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
   taxRate: 0.0348,
   laborFee: 20,
   installFee: 38,
+  isPreciseMode: true,
+  draggingItem: null,
 
   init: async () => {
     const materials = await window.db.getMaterials();
@@ -62,10 +67,12 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
       taxRate: Number(configs.tax_rate || 0.0348),
       laborFee: Number(configs.labor_fee || 20),
       installFee: Number(configs.install_fee || 38),
+      isPreciseMode: configs.is_precise_mode === 'true',
     });
   },
 
   setDimensions: (width, height) => set({ width, height }),
+  setDraggingItem: (draggingItem) => set({ draggingItem }),
 
   addItem: (material) => set((state) => {
     const existing = state.items.find(i => i.id === material.id);
@@ -89,7 +96,8 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
       profit_rate: newState.profitRate,
       tax_rate: newState.taxRate,
       labor_fee: newState.laborFee,
-      install_fee: newState.installFee
+      install_fee: newState.installFee,
+      is_precise_mode: String(newState.isPreciseMode)
     });
   },
 
@@ -124,11 +132,10 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
   },
 
   calculateTotal: () => {
-    const { items, width, height, managementFeeRate, profitRate, taxRate, laborFee, installFee } = get();
+    const { items, width, height, managementFeeRate, profitRate, taxRate, laborFee, installFee, isPreciseMode } = get();
     const area = (width * height) / 1000000;
     const perimeter = ((width + height) * 2) / 1000;
     
-    // 间隔条(categoryId=3)按周长计算，其他按面积计算
     const baseTotal = items.reduce((sum, item) => {
       const factor = item.categoryId === 3 ? perimeter : area;
       return sum + (item.guidePrice * (item.lossRate || 1) * item.quantity * factor);
@@ -136,14 +143,16 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
 
     const serviceTotal = (laborFee + installFee) * area;
     const beforeTax = (baseTotal + serviceTotal) * (1 + managementFeeRate + profitRate);
-    const finalTotal = beforeTax * (1 + taxRate);
+    const finalTotalRaw = beforeTax * (1 + taxRate);
+
+    const format = (val: number) => isPreciseMode ? Number(val.toFixed(2)) : Math.round(val);
 
     return {
       area: Number(area.toFixed(3)),
       perimeter: Number(perimeter.toFixed(2)),
-      baseTotal: Number(baseTotal.toFixed(2)),
-      serviceTotal: Number(serviceTotal.toFixed(2)),
-      finalTotal: Number(finalTotal.toFixed(2))
+      baseTotal: format(baseTotal),
+      serviceTotal: format(serviceTotal),
+      finalTotal: format(finalTotalRaw)
     };
   }
 }));

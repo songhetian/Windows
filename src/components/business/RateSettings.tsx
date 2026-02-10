@@ -2,11 +2,12 @@ import React from 'react';
 import { useCalculationStore } from '../../store/calculationStore';
 import { GlassCard, GlassButton } from '../ui/GlassBase';
 import { Percent, Wallet, HardHat, Info } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 export const RateSettings = () => {
   const { 
     managementFeeRate, profitRate, taxRate, 
-    laborFee, installFee, updateRates 
+    laborFee, installFee, updateRates, isPreciseMode 
   } = useCalculationStore();
 
   const RateInput = ({ label, value, icon, suffix, onChange }: any) => (
@@ -28,14 +29,28 @@ export const RateSettings = () => {
   );
 
   return (
-    <div className="flex-1 p-12 max-w-4xl mx-auto space-y-8">
+    <div className="flex-1 p-12 max-w-4xl mx-auto space-y-8 overflow-y-auto pb-24">
       <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-bold">费率与成本预设</h2>
+        <div className="flex justify-between items-center">
+          <h2 className="text-2xl font-bold">费率与成本预设</h2>
+          {/* 精度开关 */}
+          <div className="flex items-center gap-3 bg-white/5 border border-white/10 px-4 py-2 rounded-2xl backdrop-blur-md">
+            <span className="text-xs text-white/60 font-medium">高精度模式 (保留2位)</span>
+            <button 
+              onClick={() => updateRates({ isPreciseMode: !isPreciseMode })}
+              className={`w-12 h-6 rounded-full transition-all relative flex items-center ${isPreciseMode ? 'bg-blue-500' : 'bg-white/10'}`}
+            >
+              <motion.div 
+                animate={{ x: isPreciseMode ? 28 : 4 }}
+                className="w-4 h-4 bg-white rounded-full shadow-lg"
+              />
+            </button>
+          </div>
+        </div>
         <p className="text-sm text-white/40">在这里调整的全局参数将直接影响“组合设计”中的实时精算总价。</p>
       </div>
 
       <div className="grid grid-cols-2 gap-8">
-        {/* 比例费率 */}
         <div className="space-y-6">
           <h3 className="text-xs text-blue-400 font-bold uppercase tracking-widest flex items-center gap-2">
             <Percent className="w-4 h-4" /> 比例系数
@@ -65,7 +80,6 @@ export const RateSettings = () => {
           </GlassCard>
         </div>
 
-        {/* 固定单价 */}
         <div className="space-y-6">
           <h3 className="text-xs text-blue-400 font-bold uppercase tracking-widest flex items-center gap-2">
             <Wallet className="w-4 h-4" /> 人工与服务单价
@@ -93,12 +107,6 @@ export const RateSettings = () => {
             </div>
           </GlassCard>
         </div>
-      </div>
-
-      <div className="pt-4 flex justify-end">
-        <GlassButton className="px-8 py-3 bg-blue-600 hover:bg-blue-500">
-          保存并应用到所有方案
-        </GlassButton>
       </div>
     </div>
   );
