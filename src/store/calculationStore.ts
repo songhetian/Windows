@@ -40,74 +40,83 @@ interface CalculationState {
   calculateTotal: () => any;
 }
 
+// 声明全局 db 接口
+declare global {
+  interface Window {
+    db: any;
+  }
+}
+
 export const useCalculationStore = create<CalculationState>((set, get) => ({
   currentName: '未命名方案',
   items: [],
   history: [],
-  materials: [
-    { id: 1, categoryId: 1, name: '5mm 钢化', guidePrice: 132, agencyPrice: 55, lossRate: 1.03, unit: '㎡' },
-    { id: 2, categoryId: 1, name: '6mm 钢化', guidePrice: 156, agencyPrice: 65, lossRate: 1.03, unit: '㎡' },
-    { id: 3, categoryId: 3, name: '12A铝条', guidePrice: 108, agencyPrice: 45, lossRate: 1.13, unit: 'm' },
-    { id: 4, categoryId: 3, name: '12A暖边条', guidePrice: 192, agencyPrice: 80, lossRate: 1.13, unit: 'm' },
-    { id: 5, categoryId: 4, name: '氩气', guidePrice: 25, agencyPrice: 10.42, lossRate: 1.0, unit: '项' },
-  ],
+  materials: [],
   managementFeeRate: 0.04,
   profitRate: 0.04,
   taxRate: 0.0348,
   laborFee: 20,
   installFee: 38,
 
-  updateRates: (rates) => set((state) => ({ ...state, ...rates })),
+  // 初始化加载
+  init: async () => {
+    const materials = await window.db.getMaterials();
+    const history = await window.db.getHistory();
+    const configs = await window.db.getConfigs();
+    
+    set({ 
+      materials, 
+      history: history.map((h: any) => ({ ...h, itemsJson: h.items_json, totalPrice: h.total_price })),
+      managementFeeRate: Number(configs.management_fee || 0.04),
+      profitRate: Number(configs.profit_rate || 0.04),
+      taxRate: Number(configs.tax_rate || 0.0348),
+      laborFee: Number(configs.labor_fee || 20),
+      installFee: Number(configs.install_fee || 38),
+    });
+  },
 
-  upsertMaterial: (material) => set((state) => {
-    const exists = state.materials.find(m => m.id === material.id);
-    if (exists) {
-      return { materials: state.materials.map(m => m.id === material.id ? material : m) };
-    }
-    return { materials: [...state.materials, { ...material, id: Date.now() }] };
-  }),
+  updateRates: async (rates) => {
+    set((state) => ({ ...state, ...rates }));
+    const newState = get();
+    await window.db.saveConfigs({
+      management_fee: newState.managementFeeRate,
+      profit_rate: newState.profitRate,
+      tax_rate: newState.taxRate,
+      labor_fee: newState.laborFee,
+      install_fee: newState.installFee
+    });
+  },
 
-  deleteMaterial: (id) => set((state) => ({
-    materials: state.materials.filter(m => m.id !== id)
-  })),
+  upsertMaterial: async (material) => {
+    await window.db.upsertMaterial(material);
+    const materials = await window.db.getMaterials();
+    set({ materials });
+  },
 
-  addItem: (material) => set((state) => {
-    const existing = state.items.find(i => i.id === material.id);
-    if (existing) {
-      return { items: state.items.map(i => i.id === material.id ? { ...i, quantity: i.quantity + 1 } : i) };
-    }
-    return { items: [...state.items, { ...material, quantity: 1 }] };
-  }),
+  deleteMaterial: async (id) => {
+    await window.db.deleteMaterial(id);
+    const materials = await window.db.getMaterials();
+    set({ materials });
+  },
 
-  removeItem: (id) => set((state) => ({
-    items: state.items.filter(i => i.id !== id)
-  })),
-
-  updateQuantity: (id, quantity) => set((state) => ({
-    items: state.items.map(i => i.id === id ? { ...i, quantity } : i)
-  })),
-
-  // 保存当前设计到历史记录
-  saveToHistory: (name) => {
+  saveToHistory: async (name) => {
     const { items, calculateTotal } = get();
     const totals = calculateTotal();
     const description = items.map(i => i.name).join('+');
     
-    // 这里未来会通过 IPC 发送给 Electron 后端写入 SQLite
-    const newRecord: HistoryRecord = {
+    const record = {
       name,
       description,
       itemsJson: JSON.stringify(items),
-      totalPrice: totals.finalTotal,
-      createdAt: new Date().toISOString()
+      totalPrice: totals.finalTotal
     };
     
-    set(state => ({ 
-      history: [newRecord, ...state.history],
+    await window.db.saveHistory(record);
+    const history = await window.db.getHistory();
+    set({ 
+      history: history.map((h: any) => ({ ...h, itemsJson: h.items_json, totalPrice: h.total_price })),
       currentName: name 
-    }));
-    
-    console.log('Saved to history:', newRecord);
+    });
   },
 
   // 调取历史记录进行修改

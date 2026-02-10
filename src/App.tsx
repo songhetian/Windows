@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
-import { MaterialSidebar } from './components/business/MaterialSidebar';
-import { DesignCanvas } from './components/business/DesignCanvas';
-import { SummaryPanel } from './components/business/SummaryPanel';
-import { MaterialManagement } from './components/business/MaterialManagement';
-import { RateSettings } from './components/business/RateSettings';
+import React, { useState, useEffect } from 'react';
+import { useCalculationStore } from './store/calculationStore';
+// ... 其他 import 保持不变
 
 function App() {
   const [activeTab, setActiveTab] = useState<'design' | 'management' | 'rates'>('design');
+  const init = useCalculationStore(state => state.init);
+
+  useEffect(() => {
+    init();
+  }, [init]);
 
   return (
     <div className="h-screen w-screen bg-mesh-gradient overflow-hidden flex flex-col text-white">
