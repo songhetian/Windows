@@ -3,6 +3,8 @@ import { Material, HistoryRecord } from '../db/schema';
 
 interface CalculationState {
   currentName: string;
+  width: number;           // 宽度 (mm)
+  height: number;          // 高度 (mm)
   items: (Material & { quantity: number })[];
   history: HistoryRecord[];
   materials: Material[];
@@ -15,32 +17,20 @@ interface CalculationState {
   installFee: number;   // 基础安装费
   
   // Actions
+  init: () => Promise<void>;
+  setDimensions: (w: number, h: number) => void;
   addItem: (material: Material) => void;
   removeItem: (id: number) => void;
   updateQuantity: (id: number, quantity: number) => void;
-  
-  // 费率更新 Actions
-  updateRates: (rates: Partial<{ 
-    managementFeeRate: number, 
-    profitRate: number, 
-    taxRate: number,
-    laborFee: number,
-    installFee: number
-  }>) => void;
-  
-  // 物料管理 Actions
-  upsertMaterial: (material: Material) => void;
-  deleteMaterial: (id: number) => void;
-  
-  // 历史管理
-  saveToHistory: (name: string) => void;
+  updateRates: (rates: any) => Promise<void>;
+  upsertMaterial: (material: Material) => Promise<void>;
+  deleteMaterial: (id: number) => Promise<void>;
+  saveToHistory: (name: string) => Promise<void>;
   loadFromHistory: (record: HistoryRecord) => void;
   deleteHistory: (id: number) => void;
-  
   calculateTotal: () => any;
 }
 
-// 声明全局 db 接口
 declare global {
   interface Window {
     db: any;
@@ -49,6 +39,8 @@ declare global {
 
 export const useCalculationStore = create<CalculationState>((set, get) => ({
   currentName: '未命名方案',
+  width: 1000,
+  height: 1000,
   items: [],
   history: [],
   materials: [],
@@ -58,12 +50,10 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
   laborFee: 20,
   installFee: 38,
 
-  // 初始化加载
   init: async () => {
     const materials = await window.db.getMaterials();
     const history = await window.db.getHistory();
     const configs = await window.db.getConfigs();
-    
     set({ 
       materials, 
       history: history.map((h: any) => ({ ...h, itemsJson: h.items_json, totalPrice: h.total_price })),
@@ -74,6 +64,22 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
       installFee: Number(configs.install_fee || 38),
     });
   },
+
+  setDimensions: (width, height) => set({ width, height }),
+
+  addItem: (material) => set((state) => {
+    const existing = state.items.find(i => i.id === material.id);
+    if (existing) {
+      return { items: state.items.map(i => i.id === material.id ? { ...i, quantity: i.quantity + 1 } : i) };
+    }
+    return { items: [...state.items, { ...material, quantity: 1 }] };
+  }),
+
+  removeItem: (id) => set((state) => ({ items: state.items.filter(i => i.id !== id) })),
+
+  updateQuantity: (id, quantity) => set((state) => ({
+    items: state.items.map(i => i.id === id ? { ...i, quantity } : i)
+  })),
 
   updateRates: async (rates) => {
     set((state) => ({ ...state, ...rates }));
@@ -103,38 +109,37 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
     const { items, calculateTotal } = get();
     const totals = calculateTotal();
     const description = items.map(i => i.name).join('+');
-    
-    const record = {
-      name,
-      description,
-      itemsJson: JSON.stringify(items),
-      totalPrice: totals.finalTotal
-    };
-    
+    const record = { name, description, itemsJson: JSON.stringify(items), totalPrice: totals.finalTotal };
     await window.db.saveHistory(record);
     const history = await window.db.getHistory();
-    set({ 
-      history: history.map((h: any) => ({ ...h, itemsJson: h.items_json, totalPrice: h.total_price })),
-      currentName: name 
-    });
+    set({ history: history.map((h: any) => ({ ...h, itemsJson: h.items_json, totalPrice: h.total_price })), currentName: name });
   },
 
-  // 调取历史记录进行修改
-  loadFromHistory: (record) => {
-    set({
-      currentName: record.name,
-      items: JSON.parse(record.itemsJson)
-    });
-  },
+  loadFromHistory: (record) => set({ currentName: record.name, items: JSON.parse(record.itemsJson) }),
 
-  deleteHistory: (id) => set(state => ({
-    history: state.history.filter(h => h.id !== id)
-  })),
+  deleteHistory: (id) => set(state => ({ history: state.history.filter(h => h.id !== id) })),
 
   calculateTotal: () => {
-    const { items } = get();
-    const baseTotal = items.reduce((sum, item) => sum + (item.guidePrice * (item.lossRate || 1) * item.quantity), 0);
-    const finalTotal = baseTotal * 1.08 * 1.0348; // 简易演示逻辑
-    return { baseTotal, finalTotal: Number(finalTotal.toFixed(2)) };
+    const { items, width, height, managementFeeRate, profitRate, taxRate, laborFee, installFee } = get();
+    const area = (width * height) / 1000000;
+    const perimeter = ((width + height) * 2) / 1000;
+    
+    // 间隔条(categoryId=3)按周长计算，其他按面积计算
+    const baseTotal = items.reduce((sum, item) => {
+      const factor = item.categoryId === 3 ? perimeter : area;
+      return sum + (item.guidePrice * (item.lossRate || 1) * item.quantity * factor);
+    }, 0);
+
+    const serviceTotal = (laborFee + installFee) * area;
+    const beforeTax = (baseTotal + serviceTotal) * (1 + managementFeeRate + profitRate);
+    const finalTotal = beforeTax * (1 + taxRate);
+
+    return {
+      area: Number(area.toFixed(3)),
+      perimeter: Number(perimeter.toFixed(2)),
+      baseTotal: Number(baseTotal.toFixed(2)),
+      serviceTotal: Number(serviceTotal.toFixed(2)),
+      finalTotal: Number(finalTotal.toFixed(2))
+    };
   }
 }));
