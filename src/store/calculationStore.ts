@@ -5,12 +5,28 @@ interface CalculationState {
   currentName: string;
   items: (Material & { quantity: number })[];
   history: HistoryRecord[];
-  materials: Material[]; // 现有的所有物料
+  materials: Material[];
+  
+  // 费率配置
+  managementFeeRate: number;
+  profitRate: number;
+  taxRate: number;
+  laborFee: number;     // 基础制作费
+  installFee: number;   // 基础安装费
   
   // Actions
   addItem: (material: Material) => void;
   removeItem: (id: number) => void;
   updateQuantity: (id: number, quantity: number) => void;
+  
+  // 费率更新 Actions
+  updateRates: (rates: Partial<{ 
+    managementFeeRate: number, 
+    profitRate: number, 
+    taxRate: number,
+    laborFee: number,
+    installFee: number
+  }>) => void;
   
   // 物料管理 Actions
   upsertMaterial: (material: Material) => void;
@@ -35,6 +51,13 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
     { id: 4, categoryId: 3, name: '12A暖边条', guidePrice: 192, agencyPrice: 80, lossRate: 1.13, unit: 'm' },
     { id: 5, categoryId: 4, name: '氩气', guidePrice: 25, agencyPrice: 10.42, lossRate: 1.0, unit: '项' },
   ],
+  managementFeeRate: 0.04,
+  profitRate: 0.04,
+  taxRate: 0.0348,
+  laborFee: 20,
+  installFee: 38,
+
+  updateRates: (rates) => set((state) => ({ ...state, ...rates })),
 
   upsertMaterial: (material) => set((state) => {
     const exists = state.materials.find(m => m.id === material.id);

@@ -3,9 +3,10 @@ import { MaterialSidebar } from './components/business/MaterialSidebar';
 import { DesignCanvas } from './components/business/DesignCanvas';
 import { SummaryPanel } from './components/business/SummaryPanel';
 import { MaterialManagement } from './components/business/MaterialManagement';
+import { RateSettings } from './components/business/RateSettings';
 
 function App() {
-  const [activeTab, setActiveTab] = useState<'design' | 'management'>('design');
+  const [activeTab, setActiveTab] = useState<'design' | 'management' | 'rates'>('design');
 
   return (
     <div className="h-screen w-screen bg-mesh-gradient overflow-hidden flex flex-col text-white">
@@ -28,21 +29,26 @@ function App() {
           >
             物料管理
           </button>
-          <a href="#" className="text-white/40 hover:text-white transition-colors">费率设置</a>
+          <button 
+            onClick={() => setActiveTab('rates')}
+            className={activeTab === 'rates' ? "text-white" : "text-white/40 hover:text-white transition-colors"}
+          >
+            费率设置
+          </button>
         </nav>
       </header>
 
       {/* 主体布局 */}
       <main className="flex-1 flex overflow-hidden">
-        {activeTab === 'design' ? (
+        {activeTab === 'design' && (
           <>
             <MaterialSidebar />
             <DesignCanvas />
             <SummaryPanel />
           </>
-        ) : (
-          <MaterialManagement />
         )}
+        {activeTab === 'management' && <MaterialManagement />}
+        {activeTab === 'rates' && <RateSettings />}
       </main>
 
       {/* 底部状态栏 */}
