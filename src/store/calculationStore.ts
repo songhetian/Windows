@@ -117,7 +117,11 @@ export const useCalculationStore = create<CalculationState>((set, get) => ({
 
   loadFromHistory: (record) => set({ currentName: record.name, items: JSON.parse(record.itemsJson) }),
 
-  deleteHistory: (id) => set(state => ({ history: state.history.filter(h => h.id !== id) })),
+  deleteHistory: async (id) => {
+    await window.db.deleteHistory(id);
+    const history = await window.db.getHistory();
+    set({ history: history.map((h: any) => ({ ...h, itemsJson: h.items_json, totalPrice: h.total_price })) });
+  },
 
   calculateTotal: () => {
     const { items, width, height, managementFeeRate, profitRate, taxRate, laborFee, installFee } = get();

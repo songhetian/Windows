@@ -10,15 +10,13 @@ const CATEGORY_ICONS: any = {
 };
 
 export const MaterialSidebar = () => {
-  const addItem = useCalculationStore((state) => state.addItem);
+  const { addItem, materials } = useCalculationStore();
   
-  // 模拟数据 (后续通过 react-query 从 sqlite 获取)
-  const mockMaterials = [
-    { id: 1, name: '5mm 钢化', guidePrice: 132, categoryType: 'GLASS_BASE', lossRate: 1.03 },
-    { id: 2, name: '6mm 钢化', guidePrice: 156, categoryType: 'GLASS_BASE', lossRate: 1.03 },
-    { id: 3, name: '12A铝条', guidePrice: 108, categoryType: 'SPACER', lossRate: 1.13 },
-    { id: 4, name: '12A暖边条', guidePrice: 192, categoryType: 'SPACER', lossRate: 1.13 },
-    { id: 5, name: '氩气', guidePrice: 25, categoryType: 'GAS', lossRate: 1.0 },
+  const categories = [
+    { type: 'GLASS_BASE', label: '玻璃基材', id: 1 },
+    { type: 'GLASS_COATING', label: 'Low-E 涂层', id: 2 },
+    { type: 'SPACER', label: '中空/暖边', id: 3 },
+    { type: 'GAS', label: '气体/辅料', id: 4 },
   ];
 
   return (
@@ -32,17 +30,17 @@ export const MaterialSidebar = () => {
       </div>
 
       <div className="flex-1 overflow-y-auto space-y-6">
-        {['GLASS_BASE', 'SPACER', 'GAS'].map(type => (
-          <div key={type} className="space-y-2">
+        {categories.map(cat => (
+          <div key={cat.type} className="space-y-2">
             <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wider flex items-center gap-2">
-              {CATEGORY_ICONS[type]}
-              {type === 'GLASS_BASE' ? '玻璃基材' : type === 'SPACER' ? '中空/暖边' : '气体/辅料'}
+              {CATEGORY_ICONS[cat.type] || <Layers className="w-4 h-4" />}
+              {cat.label}
             </h3>
             <div className="grid grid-cols-1 gap-2">
-              {mockMaterials.filter(m => m.categoryType === type).map(material => (
+              {materials.filter(m => m.categoryId === cat.id).map(material => (
                 <div
                   key={material.id}
-                  onClick={() => addItem(material as any)}
+                  onClick={() => addItem(material)}
                   className="group cursor-pointer bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl p-3 transition-all active:scale-95"
                 >
                   <div className="flex justify-between items-center">

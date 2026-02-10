@@ -33,9 +33,14 @@ function initDb() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS configs (
+      key TEXT PRIMARY KEY,
+      value TEXT
+    );
   `);
 
-  // 初始化分类
+  // 1. 初始化分类
   const categories = [
     ['玻璃基材', 'GLASS_BASE'],
     ['玻璃涂层', 'GLASS_COATING'],
@@ -50,37 +55,52 @@ function initDb() {
   categories.forEach(cat => insertCat.run(cat));
 
   const getCatId = (type) => db.prepare('SELECT id FROM categories WHERE type = ?').get(type).id;
-
-  // 批量插入基础物料数据
-  const insertMaterial = db.prepare(`
-    INSERT OR IGNORE INTO materials (category_id, name, agency_price, guide_price, loss_rate) 
-    VALUES (?, ?, ?, ?, ?)
-  `);
-
   const glassBaseId = getCatId('GLASS_BASE');
-  const glassCoatingId = getCatId('GLASS_COATING');
+  const coatingId = getCatId('GLASS_COATING');
   const spacerId = getCatId('SPACER');
+  const filmId = getCatId('FILM');
   const gasId = getCatId('GAS');
 
-  // 玻璃基材 (代理价, 指导价)
-  insertMaterial.run(glassBaseId, '5mm 钢化', 55, 132, 1.03);
-  insertMaterial.run(glassBaseId, '6mm 钢化', 65, 156, 1.03);
-  insertMaterial.run(glassBaseId, '8mm 钢化', 132.5, 318, 1.03);
-  insertMaterial.run(glassBaseId, '10mm 钢化', 167.5, 402, 1.03);
-  
-  // 涂层
-  insertMaterial.run(glassCoatingId, '单银Low-E', 45, 108, 1.0);
-  insertMaterial.run(glassCoatingId, '双银Low-E', 90, 216, 1.0);
-  
-  // 间隔条
-  insertMaterial.run(spacerId, '12A铝条', 45, 108, 1.13);
-  insertMaterial.run(spacerId, '12A暖边条', 80, 192, 1.13);
-  insertMaterial.run(spacerId, '16A超级暖边', 140, 336, 1.13);
+  const insertMaterial = db.prepare(`
+    INSERT OR IGNORE INTO materials (category_id, name, agency_price, guide_price, loss_rate, unit) 
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
 
-  // 充气
-  insertMaterial.run(gasId, '氩气充填', 10.42, 25, 1.0);
+  // --- 玻璃基材 (白玻系列) ---
+  insertMaterial.run(glassBaseId, '5G 白玻', 55, 132, 1.03, '㎡');
+  insertMaterial.run(glassBaseId, '6G 白玻', 65, 156, 1.03, '㎡');
+  insertMaterial.run(glassBaseId, '8G 白玻', 132.5, 318, 1.03, '㎡');
+  insertMaterial.run(glassBaseId, '10G 白玻', 167.5, 402, 1.03, '㎡');
+  insertMaterial.run(glassBaseId, '12G 白玻', 202.5, 486, 1.03, '㎡');
+  insertMaterial.run(glassBaseId, '15G 白玻', 287.5, 690, 1.03, '㎡');
 
-  console.log('Database initialized with full Excel data.');
+  // --- 玻璃基材 (超白系列) ---
+  insertMaterial.run(glassBaseId, '5G 超白', 95, 228, 1.03, '㎡');
+  insertMaterial.run(glassBaseId, '6G 超白', 115, 276, 1.03, '㎡');
+  insertMaterial.run(glassBaseId, '8G 超白', 227.5, 546, 1.03, '㎡');
+
+  // --- 涂层 (Low-E) ---
+  insertMaterial.run(coatingId, '离线单银 Low-E', 45, 108, 1.0, '㎡');
+  insertMaterial.run(coatingId, '双银 Low-E', 90, 216, 1.0, '㎡');
+  insertMaterial.run(coatingId, '三银 Low-E (精选)', 180, 430, 1.0, '㎡');
+
+  // --- 间隔条 (铝条/暖边) ---
+  insertMaterial.run(spacerId, '9A 铝条', 40, 96, 1.13, 'm');
+  insertMaterial.run(spacerId, '12A 铝条', 45, 108, 1.13, 'm');
+  insertMaterial.run(spacerId, '14A 铝条', 55, 132, 1.13, 'm');
+  insertMaterial.run(spacerId, '16A 铝条', 55, 132, 1.13, 'm');
+  insertMaterial.run(spacerId, '12A 暖边条', 80, 192, 1.13, 'm');
+  insertMaterial.run(spacerId, '16A 超级暖边', 140, 336, 1.13, 'm');
+
+  // --- PVB 胶片 ---
+  insertMaterial.run(filmId, '0.76 PVB', 75, 180, 1.0, '㎡');
+  insertMaterial.run(filmId, '1.14 PVB', 110, 264, 1.0, '㎡');
+  insertMaterial.run(filmId, '1.52 PVB', 145, 348, 1.0, '㎡');
+
+  // --- 气体 ---
+  insertMaterial.run(gasId, '氩气充填', 10.42, 25, 1.0, '项');
+
+  console.log('Database: Full material catalog seeded successfully.');
 }
 
 module.exports = { db, initDb };

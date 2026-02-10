@@ -53,6 +53,10 @@ function setupIpcHandlers() {
     `);
     return stmt.run(r.name, r.description, r.itemsJson, r.totalPrice);
   });
+
+  ipcMain.handle('db:deleteHistory', (_, id) => {
+    return db.prepare('DELETE FROM history WHERE id = ?').run(id);
+  });
 }
 
 module.exports = { setupIpcHandlers };
